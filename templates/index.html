@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SupportAI — Intelligent Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0f0e0c;
+    --bg2:       #161410;
+    --panel:     #1a1814;
+    --card:      #211f1b;
+    --border:    #2e2b25;
+    --border2:   #3a3730;
+    --gold:      #e8a93a;
+    --gold-dim:  #b07e20;
+    --gold-glow: rgba(232,169,58,0.15);
+    --gold-faint:rgba(232,169,58,0.06);
+    --cream:     #f0e8d8;
+    --cream2:    #c9bfa8;
+    --muted:     #6b6458;
+    --dim:       #4a4540;
+    --success:   #6bbf7e;
+    --error:     #d96060;
+    --r:         14px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--cream);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 999; opacity: 0.35;
+  }
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 28px; height: 64px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0; position: relative; z-index: 10;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand-mark {
+    width: 38px; height: 38px;
+    background: var(--gold);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700; color: #0f0e0c;
+    font-family: 'Playfair Display', serif;
+    box-shadow: 0 2px 12px rgba(232,169,58,0.3);
+  }
+  .brand-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; font-weight: 700;
+    color: var(--cream); letter-spacing: -0.02em;
+  }
+  .brand-tag {
+    font-size: 10px; font-family: 'DM Mono', monospace;
+    color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 1px;
+  }
+  .status-pill {
+    display: flex; align-items: center; gap: 7px;
+    background: rgba(107,191,126,0.08);
+    border: 1px solid rgba(107,191,126,0.2);
+    border-radius: 100px; padding: 5px 14px;
+    font-size: 12px; color: var(--success);
+    font-family: 'DM Mono', monospace;
+  }
+  .status-dot {
+    width: 6px; height: 6px;
+    background: var(--success); border-radius: 50%;
+    box-shadow: 0 0 6px var(--success);
+    animation: pulse 2.5s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+  .industry-bar {
+    display: flex; align-items: center; gap: 6px;
+    padding: 10px 28px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto; flex-shrink: 0;
+    position: relative; z-index: 9;
+  }
+  .industry-bar::-webkit-scrollbar { display: none; }
+  .industry-label {
+    font-size: 11px; font-family: 'DM Mono', monospace;
+    color: var(--dim); text-transform: uppercase;
+    letter-spacing: 0.1em; margin-right: 8px; white-space: nowrap;
+  }
+  .ind-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 16px;
+    background: transparent; border: 1px solid var(--border);
+    border-radius: 8px; color: var(--muted);
+    font-size: 13px; font-family: 'DM Sans', sans-serif; font-weight: 500;
+    cursor: pointer; white-space: nowrap; transition: all 0.2s ease;
+  }
+  .ind-btn:hover { border-color: var(--border2); color: var(--cream2); background: var(--card); }
+  .ind-btn.active { background: var(--gold-faint); border-color: var(--gold-dim); color: var(--gold); }
+  .main { flex: 1; display: flex; overflow: hidden; position: relative; }
+  .chat-container { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .messages {
+    flex: 1; overflow-y: auto; padding: 28px 32px;
+    display: flex; flex-direction: column; gap: 20px;
+    scroll-behavior: smooth;
+  }
+  .messages::-webkit-scrollbar { width: 3px; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .msg {
+    display: flex; gap: 14px;
+    animation: fadeUp 0.28s ease forwards; opacity: 0;
+  }
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(10px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+  .msg.user { flex-direction: row-reverse; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-family: 'DM Mono', monospace;
+    font-weight: 500; flex-shrink: 0; align-self: flex-end;
+  }
+  .avatar.bot { background: var(--gold); color: #0f0e0c; }
+  .avatar.user { background: var(--card); border: 1px solid var(--border2); color: var(--cream2); }
+  .msg-content { max-width: 68%; display: flex; flex-direction: column; gap: 4px; }
+  .msg.user .msg-content { align-items: flex-end; }
+  .bubble {
+    padding: 13px 18px; border-radius: var(--r);
+    font-size: 14px; line-height: 1.7;
+  }
+  .bubble.bot { background: var(--card); border: 1px solid var(--border); border-bottom-left-radius: 4px; color: var(--cream); }
+  .bubble.user { background: var(--gold); color: #0f0e0c; border-bottom-right-radius: 4px; font-weight: 500; }
+  .bubble.error { background: rgba(217,96,96,0.08); border: 1px solid rgba(217,96,96,0.25); color: #e89090; }
+  .bubble.escalation { background: rgba(232,169,58,0.08); border: 1px solid rgba(232,169,58,0.2); }
+  .bubble.faq { border-left: 3px solid var(--gold); padding-left: 15px; }
+  .bubble strong { font-weight: 600; color: var(--gold); }
+  .bubble.user strong { color: rgba(0,0,0,0.7); }
+  .bubble em { font-style: italic; color: var(--cream2); }
+  .bubble code {
+    font-family: 'DM Mono', monospace;
+    background: rgba(232,169,58,0.1); border: 1px solid rgba(232,169,58,0.15);
+    padding: 2px 6px; border-radius: 5px; font-size: 12px; color: var(--gold);
+  }
+  .bubble blockquote { border-left: 2px solid var(--gold-dim); padding-left: 12px; color: var(--cream2); margin: 6px 0; }
+  .bubble table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+  .bubble th, .bubble td { padding: 7px 11px; border: 1px solid var(--border2); text-align: left; }
+  .bubble th { background: var(--gold-faint); color: var(--gold); font-weight: 600; }
+  .msg-meta { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--dim); padding: 0 2px; }
+  .suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .suggestion-btn {
+    padding: 6px 13px;
+    background: var(--gold-faint); border: 1px solid rgba(232,169,58,0.2);
+    border-radius: 7px; color: var(--gold); font-size: 12px;
+    font-family: 'DM Sans', sans-serif; font-weight: 500;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .suggestion-btn:hover { background: rgba(232,169,58,0.15); border-color: var(--gold-dim); transform: translateY(-1px); }
+  .typing-indicator {
+    display: flex; align-items: center; gap: 5px;
+    padding: 14px 18px; background: var(--card);
+    border: 1px solid var(--border); border-radius: var(--r);
+    border-bottom-left-radius: 4px; width: fit-content;
+  }
+  .typing-indicator span { width: 6px; height: 6px; background: var(--gold-dim); border-radius: 50%; animation: bob 1.3s infinite; }
+  .typing-indicator span:nth-child(2) { animation-delay: 0.18s; }
+  .typing-indicator span:nth-child(3) { animation-delay: 0.36s; }
+  @keyframes bob { 0%,60%,100%{transform:translateY(0);opacity:0.5} 30%{transform:translateY(-5px);opacity:1} }
+  .welcome-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 36px 32px;
+    text-align: center; position: relative; overflow: hidden;
+  }
+  .welcome-card::before {
+    content: ''; position: absolute; top: -60px; left: 50%; transform: translateX(-50%);
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(232,169,58,0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .welcome-icon {
+    width: 64px; height: 64px; background: var(--gold); border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px; font-size: 28px; position: relative;
+    box-shadow: 0 4px 20px rgba(232,169,58,0.3);
+  }
+  .welcome-card h2 {
+    font-family: 'Playfair Display', serif; font-size: 26px;
+    color: var(--cream); margin-bottom: 10px; letter-spacing: -0.02em;
+  }
+  .welcome-card p { color: var(--cream2); font-size: 14px; line-height: 1.7; max-width: 380px; margin: 0 auto; }
+  .quick-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 24px; }
+  .quick-btn {
+    display: flex; align-items: center; gap: 7px;
+    padding: 9px 18px; background: var(--bg2);
+    border: 1px solid var(--border2); border-radius: 10px;
+    color: var(--cream2); font-size: 13px;
+    font-family: 'DM Sans', sans-serif; font-weight: 500;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .quick-btn:hover { border-color: var(--gold-dim); color: var(--gold); background: var(--gold-faint); transform: translateY(-1px); }
+  .sys-notice { text-align: center; padding: 6px 0; }
+  .sys-notice span {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 100px; padding: 4px 16px;
+    font-size: 11px; font-family: 'DM Mono', monospace; color: var(--muted);
+  }
+  .input-area {
+    padding: 18px 28px 20px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .input-row { display: flex; gap: 10px; align-items: flex-end; }
+  .input-wrap {
+    flex: 1; background: var(--card);
+    border: 1px solid var(--border2); border-radius: 12px;
+    display: flex; align-items: flex-end;
+    padding: 8px 12px 8px 18px; transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .input-wrap:focus-within { border-color: var(--gold-dim); box-shadow: 0 0 0 3px var(--gold-glow); }
+  #userInput {
+    flex: 1; background: none; border: none; outline: none;
+    color: var(--cream); font-family: 'DM Sans', sans-serif; font-size: 14px;
+    resize: none; max-height: 110px; line-height: 1.6; padding: 6px 0; min-height: 24px;
+  }
+  #userInput::placeholder { color: var(--dim); }
+  .send-btn {
+    width: 40px; height: 40px; flex-shrink: 0;
+    background: var(--gold); border: none; border-radius: 9px;
+    color: #0f0e0c; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; box-shadow: 0 2px 12px rgba(232,169,58,0.25);
+    font-size: 16px;
+  }
+  .send-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 18px rgba(232,169,58,0.4); }
+  .send-btn:active { transform: translateY(0); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+  .clear-btn {
+    width: 40px; height: 40px; flex-shrink: 0;
+    background: transparent; border: 1px solid var(--border2);
+    border-radius: 9px; color: var(--muted); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; font-size: 14px;
+  }
+  .clear-btn:hover { border-color: var(--error); color: var(--error); }
+  .input-hint { margin-top: 10px; text-align: center; font-size: 11px; font-family: 'DM Mono', monospace; color: var(--dim); }
+  .input-hint span { color: var(--gold-dim); }
+  @media(max-width: 600px) {
+    .header { padding: 0 16px; }
+    .industry-bar { padding: 8px 16px; }
+    .messages { padding: 16px; }
+    .input-area { padding: 14px 16px; }
+    .msg-content { max-width: 82%; }
+    .industry-label { display: none; }
+    .welcome-card { padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">
+    <div class="brand-mark">S</div>
+    <div>
+      <div class="brand-name">SupportAI</div>
+      <div class="brand-tag">Powered by Groq · Llama 3</div>
+    </div>
+  </div>
+  <div class="status-pill">
+    <div class="status-dot"></div>
+    Online
+  </div>
+</div>
+
+<div class="industry-bar" id="industryBar">
+  <div class="industry-label">Context</div>
+  <button class="ind-btn active" data-industry="general" onclick="setIndustry(this)">💬 General</button>
+  <button class="ind-btn" data-industry="ecommerce" onclick="setIndustry(this)">🛒 E-Commerce</button>
+  <button class="ind-btn" data-industry="banking" onclick="setIndustry(this)">🏦 Banking</button>
+  <button class="ind-btn" data-industry="healthcare" onclick="setIndustry(this)">🏥 Healthcare</button>
+</div>
+
+<div class="main">
+  <div class="chat-container">
+    <div class="messages" id="messages">
+      <div class="welcome-card" id="welcomeCard">
+        <div class="welcome-icon">🤖</div>
+        <h2>How can I help you?</h2>
+        <p>I'm your AI support assistant. Choose a context above and ask me anything — I'm here to help.</p>
+        <div class="quick-actions">
+          <button class="quick-btn" onclick="sendQuick('Track my order')">📦 Track Order</button>
+          <button class="quick-btn" onclick="sendQuick('I need a refund')">↩️ Request Refund</button>
+          <button class="quick-btn" onclick="sendQuick('My account is locked')">🔐 Account Help</button>
+          <button class="quick-btn" onclick="sendQuick('Talk to a human agent')">🙋 Human Agent</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-row">
+        <div class="input-wrap">
+          <textarea id="userInput" rows="1"
+            placeholder="Ask me anything…"
+            onkeydown="handleKey(event)"
+            oninput="autoResize(this)"></textarea>
+        </div>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send">➤</button>
+        <button class="clear-btn" onclick="clearChat()" title="Clear chat">✕</button>
+      </div>
+      <div class="input-hint"><span>Enter</span> to send · <span>Shift+Enter</span> for new line</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
+  let currentIndustry = 'general';
+  let isTyping = false;
+
+  function setIndustry(btn) {
+    document.querySelectorAll('.ind-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentIndustry = btn.dataset.industry;
+    const names = { general:'General Support', ecommerce:'E-Commerce', banking:'Banking', healthcare:'Healthcare' };
+    addSystemNotice('Switched to ' + names[currentIndustry] + ' mode');
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 110) + 'px';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  function formatMessage(text) {
+    return text
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.*?)\*/g, '<em>$1</em>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/^> (.+)/gm, '<blockquote>$1</blockquote>')
+      .replace(/\n/g, '<br>');
+  }
+
+  function addMessage(text, isUser, type, suggestions) {
+    type = type || 'ai';
+    suggestions = suggestions || [];
+    const messagesEl = document.getElementById('messages');
+    const welcome = document.getElementById('welcomeCard');
+    if (welcome) welcome.style.display = 'none';
+
+    const div = document.createElement('div');
+    div.className = 'msg ' + (isUser ? 'user' : 'bot');
+
+    const now = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    const typeClass = isUser ? '' : ' ' + type;
+
+    let suggestionsHtml = '';
+    if (!isUser && suggestions.length > 0) {
+      suggestionsHtml = '<div class="suggestions">' + suggestions.map(function(s) {
+        return '<button class="suggestion-btn" onclick="sendQuick(\'' + s.replace(/'/g, "\\'") + '\')">' + s + '</button>';
+      }).join('') + '</div>';
+    }
+
+    div.innerHTML =
+      '<div class="avatar ' + (isUser ? 'user' : 'bot') + '">' + (isUser ? 'You' : 'AI') + '</div>' +
+      '<div class="msg-content">' +
+        '<div class="bubble ' + (isUser ? 'user' : 'bot') + typeClass + '">' +
+          (isUser ? text : formatMessage(text)) +
+          suggestionsHtml +
+        '</div>' +
+        '<div class="msg-meta">' + (isUser ? 'You' : 'SupportAI') + ' · ' + now + '</div>' +
+      '</div>';
+
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function addSystemNotice(text) {
+    const messagesEl = document.getElementById('messages');
+    const div = document.createElement('div');
+    div.className = 'sys-notice';
+    div.innerHTML = '<span>' + text + '</span>';
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function showTyping() {
+    const messagesEl = document.getElementById('messages');
+    const div = document.createElement('div');
+    div.className = 'msg bot'; div.id = 'typingIndicator';
+    div.innerHTML =
+      '<div class="avatar bot">AI</div>' +
+      '<div class="msg-content">' +
+        '<div class="typing-indicator"><span></span><span></span><span></span></div>' +
+      '</div>';
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function hideTyping() {
+    const t = document.getElementById('typingIndicator');
+    if (t) t.remove();
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById('userInput');
+    const message = input.value.trim();
+    if (!message || isTyping) return;
+
+    input.value = ''; input.style.height = 'auto';
+    addMessage(message, true);
+    isTyping = true;
+    document.getElementById('sendBtn').disabled = true;
+    showTyping();
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: message, session_id: sessionId, industry: currentIndustry })
+      });
+      const data = await res.json();
+      hideTyping();
+      addMessage(data.response, false, data.type || 'ai', data.suggestions || []);
+    } catch (err) {
+      hideTyping();
+      addMessage('⚠️ Connection error. Please ensure the server is running at http://localhost:5000', false, 'error', []);
+    } finally {
+      isTyping = false;
+      document.getElementById('sendBtn').disabled = false;
+      document.getElementById('userInput').focus();
+    }
+  }
+
+  function sendQuick(text) {
+    document.getElementById('userInput').value = text;
+    sendMessage();
+  }
+
+  async function clearChat() {
+    try {
+      await fetch('/api/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: sessionId })
+      });
+    } catch(e) {}
+    const msgs = document.getElementById('messages');
+    msgs.innerHTML =
+      '<div class="welcome-card" id="welcomeCard">' +
+        '<div class="welcome-icon">🤖</div>' +
+        '<h2>How can I help you?</h2>' +
+        '<p>Chat cleared. I\'m ready whenever you are.</p>' +
+        '<div class="quick-actions">' +
+          '<button class="quick-btn" onclick="sendQuick(\'Track my order\')">📦 Track Order</button>' +
+          '<button class="quick-btn" onclick="sendQuick(\'I need a refund\')">↩️ Request Refund</button>' +
+          '<button class="quick-btn" onclick="sendQuick(\'My account is locked\')">🔐 Account Help</button>' +
+          '<button class="quick-btn" onclick="sendQuick(\'Talk to a human agent\')">🙋 Human Agent</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  document.getElementById('userInput').focus();
+</script>
+</body>
+</html>
